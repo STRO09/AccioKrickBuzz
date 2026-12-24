@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "projectName": "AccioKrickBuzz",
+  "client": {
+    "directoryName": "client",
+    "language": "javascript",
+    "languageKey": null,
+    "framework": "Next.js",
+    "frameworkKey": "next"
+  },
+  "server": {
+    "directoryName": "server",
+    "language": "javascript",
+    "frameworkKey": "node",
+    "apiFrameworkKey": "express"
+  },
+  "modules": {
+    "client": {
+      "socket": {
+        "provider": "socket.io"
+      }
+    },
+    "server": {
+      "socket": {
+        "provider": "socket.io"
+      },
+      "db": {
+        "provider": "mongoose"
+      },
+      "cache": {
+        "provider": "redis"
+      },
+      "validators": {
+        "provider": "zod"
+      }
+    }
+  }
+}

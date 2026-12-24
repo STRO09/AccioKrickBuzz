@@ -1,0 +1,330 @@
+/* =========================================================
+   1. TAILWIND
+   ---------------------------------------------------------
+   Loads Tailwind CSS v4.
+   Keep this at the top.
+   ========================================================= */
+
+@import "tailwindcss";
+
+
+/* =========================================================
+   2. DESIGN TOKENS — LIGHT MODE
+   ---------------------------------------------------------
+   This is the visual foundation of the entire application.
+
+   These variables describe PURPOSE, not individual
+   components.
+
+   Good:
+     --primary
+     --background
+     --muted-foreground
+     --destructive
+
+   Avoid:
+     --sidebar-blue
+     --login-card-blue
+     --special-button-blue
+   ========================================================= */
+
+:root {
+
+  /* ---------- Brand / Core Colors ---------- */
+
+  --primary: #3368A0;
+  --secondary: #66A3BF;
+
+
+  /* ---------- Surfaces ---------- */
+
+  --background: #F2EFE7;
+  --surface: #C8DFDB;
+
+
+  /* ---------- Text ---------- */
+
+  --foreground: #17202A;
+  --muted-foreground: #53616B;
+
+
+  /* ---------- UI ---------- */
+
+  --border: #B8CECB;
+
+
+  /* ---------- Semantic States ----------
+     These are NOT brand colors.
+
+     They communicate meaning:
+       success      → operation completed
+       warning      → something needs attention
+       destructive  → dangerous / irreversible action
+       info         → informational state
+  */
+
+  --success: #2E7D5B;
+  --warning: #C47A20;
+  --destructive: #C94A4A;
+  --info: #3F7FA6;
+
+
+  /* =======================================================
+     TYPOGRAPHY
+     -------------------------------------------------------
+     Most of the application can use one primary font.
+
+     A marketing/landing page can introduce a distinctive
+     display font separately if needed.
+
+     These are application-level variables. They are given
+     unique names so they don't conflict with Tailwind's
+     own generated font variables.
+     ======================================================= */
+
+  --app-font-body: var(--font-geist-sans);
+  --app-font-display: var(--font-geist-sans);
+  --app-font-code: var(--font-geist-mono);
+
+
+  /* =======================================================
+     SHAPE
+     -------------------------------------------------------
+     Define the overall "roundness" of the application once.
+
+     Components can override these when necessary, but
+     most of the application should feel consistent.
+     ======================================================= */
+
+  --app-radius-sm: 0.375rem;
+  --app-radius-md: 0.625rem;
+  --app-radius-lg: 0.875rem;
+  --app-radius-xl: 1.25rem;
+
+
+  /* =======================================================
+     MOTION
+     -------------------------------------------------------
+     Keep animation timing consistent across the application.
+
+     These are durations, not animations themselves.
+     ======================================================= */
+
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+}
+
+
+/* =========================================================
+   3. TAILWIND THEME
+   ---------------------------------------------------------
+   Maps our design tokens into Tailwind utilities.
+
+   This allows things like:
+
+       bg-primary
+       text-foreground
+       bg-background
+       border-border
+       text-muted-foreground
+       font-display
+       rounded-md
+
+   instead of repeatedly writing arbitrary values such as:
+
+       bg-[#3368A0]
+       text-[#17202A]
+
+   The Tailwind variables intentionally have different names
+   from the application variables above to avoid self-reference.
+   ========================================================= */
+
+@theme inline {
+
+  /* ---------- Colors ---------- */
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
+
+  --color-border: var(--border);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-info: var(--info);
+
+
+  /* ---------- Fonts ---------- */
+
+  --font-sans: var(--app-font-body);
+  --font-display: var(--app-font-display);
+  --font-mono: var(--app-font-code);
+
+
+  /* ---------- Radius ---------- */
+
+  --radius-sm: var(--app-radius-sm);
+  --radius-md: var(--app-radius-md);
+  --radius-lg: var(--app-radius-lg);
+  --radius-xl: var(--app-radius-xl);
+
+
+  /* ---------- Animations ----------
+     Reusable animations can be exposed as Tailwind utilities.
+  */
+
+  --animate-fade-in: fade-in var(--duration-normal) ease-out;
+}
+
+
+/* =========================================================
+   4. DARK MODE
+   ---------------------------------------------------------
+   next-themes adds the "dark" class to <html>.
+
+   Because <html> is also :root, we override the semantic
+   variables directly here.
+
+   Components don't need to know whether they're in light
+   or dark mode.
+
+   They simply use:
+
+       bg-background
+       text-foreground
+       bg-primary
+
+   and the active theme determines the actual color.
+   ========================================================= */
+
+.dark {
+
+  /* ---------- Surfaces ---------- */
+
+  --background: #101A22;
+  --surface: #1A2B35;
+
+
+  /* ---------- Text ---------- */
+
+  --foreground: #EEF4F3;
+  --muted-foreground: #A9BCBF;
+
+
+  /* ---------- Brand ---------- */
+
+  --primary: #6FA8D1;
+  --secondary: #78B7C9;
+
+
+  /* ---------- UI ---------- */
+
+  --border: #30434C;
+
+
+  /* ---------- Semantic States ----------
+     Dark mode versions should remain readable against
+     dark surfaces.
+  */
+
+  --success: #63B58B;
+  --warning: #E0A04A;
+  --destructive: #E47777;
+  --info: #6FAAC8;
+}
+
+
+/* =========================================================
+   5. GLOBAL BASE STYLES
+   ---------------------------------------------------------
+   Only styles that genuinely apply to the entire application
+   belong here.
+
+   Do NOT put component-specific styles here.
+   ========================================================= */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--app-font-body);
+
+  /* Prevent unwanted horizontal overflow from animations,
+     wide elements, etc. */
+  overflow-x: hidden;
+}
+
+
+/* =========================================================
+   6. GLOBAL TYPOGRAPHY
+   ---------------------------------------------------------
+   Establish sensible defaults for semantic HTML elements.
+
+   Individual components can still override typography using
+   Tailwind classes.
+   ========================================================= */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--foreground);
+  font-family: var(--app-font-body);
+}
+
+/* =========================================================
+   7. GLOBAL ANIMATIONS
+   ---------------------------------------------------------
+   Only animations reused throughout the application belong
+   here.
+
+   A one-off component animation should stay with that
+   component instead.
+   ========================================================= */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================================================
+   8. GLOBAL UTILITIES
+   ---------------------------------------------------------
+   Keep this section extremely small.
+
+   If something only exists because one component needs it,
+   it probably does NOT belong here.
+
+   Example:
+
+   .text-balance {
+     text-wrap: balance;
+   }
+   ========================================================= */
+
+
+   /* for the map dropdown, for the destination search bar to get hidden by start location search dropdown */
+   .maplibregl-ctrl-top-left
+  .maplibregl-ctrl-geocoder:nth-child(2) {
+  z-index: 2 !important;
+}
