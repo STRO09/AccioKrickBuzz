@@ -1,3 +1,4 @@
+
 /**
  * Repository provider.
  *
@@ -7,20 +8,21 @@
  * Services import repositories from this module rather than
  * importing database-specific implementations directly.
  *
- * This allows the application's persistence layer to be swapped
- * (MongoDB, PostgreSQL, MySQL, etc.) without affecting business logic.
+ * This allows the persistence layer to be swapped without
+ * affecting business logic.
  */
 
 import env from "../config/env.js";
-import productRepository from "./mongoose/repositories/product.repository.js";
+
 import userRepository from "./mongoose/repositories/user.repository.js";
+import teamRepository from "./mongoose/repositories/team.repository.js";
+import matchRepository from "./mongoose/repositories/match.repository.js";
+import ballRepository from "./mongoose/repositories/ball.repository.js";
+import predictionRepository from "./mongoose/repositories/prediction.repository.js";
+import chatMessageRepository from "./mongoose/repositories/chatMessage.repository.js";
 
 /**
  * Repository registry.
- *
- * @type {{
- * product?: import("./repository.interface.js").default
- * }}
  */
 const repositories = {};
 
@@ -31,9 +33,14 @@ switch (env.DB_DRIVER) {
     break;
 
   case "mongo":
-    repositories.product = productRepository;
     repositories.user = userRepository;
+    repositories.team = teamRepository;
+    repositories.match = matchRepository;
+    repositories.ball = ballRepository;
+    repositories.prediction = predictionRepository;
+    repositories.chatMessage = chatMessageRepository;
     break;
+
   default:
     throw new Error(`Unsupported database driver: ${env.DB_DRIVER}`);
 }

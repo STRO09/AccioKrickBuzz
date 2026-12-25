@@ -1,3 +1,4 @@
+
 import MongoRepository from "./mongoRepository.js";
 import User from "../models/user.model.js";
 
@@ -6,15 +7,32 @@ class UserRepository extends MongoRepository {
     super(User);
   }
 
+  /**
+   * Normalize email before querying.
+   * Keeps lookups consistent with the schema.
+   *
+   * @param {string} email
+   * @returns {string}
+   */
+  normalizeEmail(email) {
+    return email.trim().toLowerCase();
+  }
+
+  /**
+   * Find a user by email.
+   * passwordHash remains excluded by default.
+   *
+   * @param {string} email
+   * @returns {Promise<import("mongoose").Document|null>}
+   */
   async findByEmail(email) {
     return this.model.findOne({
-      email: email.toLowerCase(),
+      email: this.normalizeEmail(email),
     });
   }
 
   /**
-   * Find a user by email including the password hash.
-   *
+   * Find a user by email including passwordHash.
    * Used during authentication.
    *
    * @param {string} email
@@ -23,26 +41,20 @@ class UserRepository extends MongoRepository {
   async findByEmailWithPassword(email) {
     return this.model
       .findOne({
-        email: email.toLowerCase(),
+        email: this.normalizeEmail(email),
       })
       .select("+passwordHash");
   }
 
-  async findByUsername(username) {
-    return this.model.findOne({
-      username: username.toLowerCase(),
-    });
-  }
-
+  /**
+   * Check whether an email is already registered.
+   *
+   * @param {string} email
+   * @returns {Promise<boolean>}
+   */
   async existsByEmail(email) {
     return this.exists({
-      email: email.toLowerCase(),
-    });
-  }
-
-  async existsByUsername(username) {
-    return this.exists({
-      username: username.toLowerCase(),
+      email: this.normalizeEmail(email),
     });
   }
 }

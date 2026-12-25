@@ -1,80 +1,40 @@
 import mongoose from "mongoose";
 
+
 const userSchema = new mongoose.Schema(
     {
-        firstName: {
+        name: {
             type: String,
-            required: false,
+            required: true,
             trim: true,
             maxlength: 50
-        },
-
-        lastName: {
-            type: String,
-            trim: true,
-            maxlength: 50,
-            default: ""
-        },
-
-        username: {
-            type: String,
-            trim: true,
-            lowercase: true,
-            minlength: 3,
-            maxlength: 30
-        },
+        }, // signup contract; shown in chat and leaderboard
 
         email: {
             type: String,
             required: true,
             trim: true,
             lowercase: true
-        },
+        }, // login identifier
 
         passwordHash: {
             type: String,
             required: true,
             select: false
-        },
+        }, // never store or return raw passwords
 
         role: {
             type: String,
-            enum: ["USER", "ADMIN"],
-            default: "USER"
-        },
-
-        isVerified: {
-            type: Boolean,
-            default: false
-        },
-
-        lastLogin: {
-            type: Date,
-            default: null
-        }
+            enum: ["fan", "admin"],
+            default: "fan"
+        } // server-side access to /simulate
     },
-    {
-        timestamps: true
-    }
+
+    { timestamps: true } // audit
 );
 
-userSchema.virtual("fullName").get(function () {
-    return `${this.firstName} ${this.lastName}`.trim();
-});
 
-userSchema.index(
-    { email: 1 },
-    {
-        unique: true
-    }
-);
+userSchema.index({ email: 1 }, { unique: true }); // one account per email
 
-userSchema.index(
-    { username: 1 },
-    {
-        unique: true,
-        sparse: true
-    }
-);
 
 export default mongoose.model("User", userSchema);
