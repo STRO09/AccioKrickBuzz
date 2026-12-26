@@ -7,7 +7,9 @@ import ApiError from "../utils/ApiError.js";
 
 class AuthController {
   register = asyncHandler(async (req, res) => {
-    const user = await authService.register(req.body);
+    // const user = await authService.register(req.body);
+    const { name, email, password } = req.body;
+    const user = await authService.register({ name, email, password });
 
     return success(res, {
       message: "Registration successful.",
@@ -74,15 +76,15 @@ class AuthController {
     });
   });
 
-  logoutAll = asyncHandler(async (req, res) => {
-    const userId = req.user.sub;
-
-    await authService.logoutAll(userId);
-
-    return success(res, {
-      message: "All active sessions logged out successfully.",
-    });
-  });
+  // logoutAll = asyncHandler(async (req, res) => {
+  //   const userId = req.user.sub;
+  //
+  //   await authService.logoutAll(userId);
+  //
+  //   return success(res, {
+  //     message: "All active sessions logged out successfully.",
+  //   });
+  // });
 }
 
 export default new AuthController();

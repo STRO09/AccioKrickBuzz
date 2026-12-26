@@ -17,15 +17,15 @@ class BallRepository extends MongoRepository {
         return this.model.findOne({ matchId, seq });
     }
 
-    /**
-     * Finds the next sequence number to resume simulation after server restart  
-     *
-     * @param {string} matchId
-     */
-    async findNextSequence(matchId) {
-        const latest = await this.findLatestBall(matchId);
-        return (latest?.seq ?? 0) + 1;
-    }
+    // /**
+    //  * Finds the next sequence number to resume simulation after server restart  
+    //  *
+    //  * @param {string} matchId
+    //  */
+    // async findNextSequence(matchId) {
+    //     const latest = await this.findLatestBall(matchId);
+    //     return (latest?.seq ?? 0) + 1;
+    // }
 
     /**
      * Retrieve the latest persisted delivery.
@@ -46,11 +46,10 @@ class BallRepository extends MongoRepository {
      * @param {number} seq
      * @param {number} limit
      */
-    async findBallsAfterSequence(matchId, seq, limit = 100) {
+    async findBallsAfterSequence(matchId, seq) {
         return this.model
             .find({ matchId, seq: { $gt: seq } })
-            .sort({ seq: 1 })
-            .limit(limit);
+            .sort({ seq: 1 });
     }
 
     /**

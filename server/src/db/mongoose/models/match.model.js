@@ -7,7 +7,6 @@ const teamRef = { type: ObjectId, ref: "Team" };
 
 const inningsStateSchema = new mongoose.Schema(
     {
-        lastSeq: count, // last ball applied; replay newer balls after a crash
         innings: { type: Number, enum: [1, 2], default: 1 }, // current innings
         battingTeam: teamRef, // scoreboard
         bowlingTeam: teamRef, // picks bowlers
@@ -35,7 +34,9 @@ const matchSchema = new mongoose.Schema(
         paused: { type: Boolean, default: false }, // admin simulator control
         gameNo: { type: Number, default: 1 }, // separates looped demo games
         state: inningsStateSchema, // resumable snapshot
-        firstInnings: { runs: Number, wickets: Number, legalBalls: Number }, // summary during the chase
+        lastSeq: count,                     // never resets; lived in state, which gets replaced
+        firstInnings: inningsStateSchema,   // keeps first-innings player figures
+        resumeAt: Date,                     // innings break survives a restart
         scheduledAt: Date, // upcoming matches
         result: String, // completed matches
         venue: String, // optional display

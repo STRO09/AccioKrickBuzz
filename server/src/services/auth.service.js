@@ -3,7 +3,7 @@ import authStrategy from "../auth/provider.js";
 import repositories from "../db/provider.js";
 import { hash } from "../utils/hashing.js";
 import { hashRefreshToken } from "../utils/refreshToken.js";
-import { generateFromEmail } from "../utils/usernameGenerator.js";
+// import { generateFromEmail } from "../utils/usernameGenerator.js";
 import { serializeUser } from "../utils/userSerializer.js";
 const { user: userRepository, refreshSession: refreshSessionRepository } =
   repositories;
@@ -14,6 +14,7 @@ import logger from "../utils/logger.js";
 class AuthService {
   async register({
     // firstName, lastName,
+    name,
     email,
     password,
   }) {
@@ -55,6 +56,7 @@ class AuthService {
     const user = await userRepository.create({
       //   firstName,
       //   lastName,
+      name,
       email: email.toLowerCase(),
       //   username,
       passwordHash,
@@ -107,11 +109,11 @@ class AuthService {
     return revoked;
   }
 
-  async logoutAll(userId) {
-    await refreshSessionRepository.revokeAllForUser(userId);
-
-    return true;
-  }
+  // async logoutAll(userId) {
+  //   await refreshSessionRepository.revokeAllForUser(userId);
+  //
+  //   return true;
+  // }
 }
 
 export default new AuthService();

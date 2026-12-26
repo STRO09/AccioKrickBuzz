@@ -48,8 +48,23 @@ export default class MongoRepository extends IRepository {
     logger.success(`${this.model.modelName} repository initialized.`);
   }
 
-  async create(data) {
-    return this.model.create(data);
+  async create(data, { session } = {}) {
+    if (!session) return this.model.create(data);
+    const [doc] = await this.model.create([data], { session }); // session needs the array form
+    return doc;
+  }
+
+  // Before: passing options dropped returnDocument, so you got the old document.
+  async updateById(id, data, options = {}) {
+    return this.model.findByIdAndUpdate(id, data, { returnDocument: "after", ...options });
+  }
+
+  async withTransaction(fn) {
+    let result;
+    await this.model.db.transaction(async (session) => {
+      result = await fn(session);
+    });
+    return result;
   }
 
   async findById(id) {
@@ -58,10 +73,6 @@ export default class MongoRepository extends IRepository {
 
   async findAll(filter = {}, options = {}) {
     return this.model.find(filter, null, options);
-  }
-
-  async updateById(id, data, options = { returnDocument: "after" },) {
-    return this.model.findByIdAndUpdate(id, data, options);
   }
 
   async deleteById(id) {

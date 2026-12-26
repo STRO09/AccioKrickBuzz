@@ -36,6 +36,8 @@ function required(key) {
   return value;
 }
 
+const authStrategy = required("AUTH_STRATEGY");
+
 /**
  * Application configuration.
  */
@@ -48,6 +50,31 @@ const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
 
   CORS_ORIGINS: process.env.CORS_ORIGINS ?? "http://localhost:3000",
+
+  /*
+ * Authentication.
+ */
+  AUTH_STRATEGY: authStrategy,
+
+  JWT_SECRET: required("JWT_SECRET"),
+
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "15m",
+
+  // REFRESH_EXPIRES_IN:
+  //   authStrategy === "jwt-refresh"
+  //     ? (process.env.REFRESH_EXPIRES_IN ?? "7d")
+  //     : process.env.REFRESH_EXPIRES_IN,
+
+  /*
+   * Token transport.
+   */
+  ACCESS_TOKEN_TRANSPORT: process.env.ACCESS_TOKEN_TRANSPORT ?? "bearer",
+
+  ACCESS_TOKEN_COOKIE_NAME:
+    process.env.ACCESS_TOKEN_COOKIE_NAME ?? "accessToken",
+
+  // REFRESH_TOKEN_COOKIE_NAME:
+  //   process.env.REFRESH_TOKEN_COOKIE_NAME ?? "refreshToken",
 
   // /*
   //  * Sockets.

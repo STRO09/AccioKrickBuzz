@@ -8,3 +8,6 @@ cron job for innings break -> triggers the second innings ->
 ballSimulation -> second innings done update the match -> matchService
 simulate result of the ball and do not return until you commit it
 dot, no ball, wide ball, wicket (types), 1,2,3,4,5,6,
+
+auth for admin and feed
+seed an admin

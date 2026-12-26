@@ -14,6 +14,15 @@
  * @abstract
  */
 export default class IRepository {
+
+  /**
+   * Run `fn(session)` atomically.
+   * @abstract
+   */
+  async withTransaction() {
+    throw new Error("Method not implemented.");
+  }
+
   /**
    * Persist a new entity.
    *
@@ -95,14 +104,14 @@ export default class IRepository {
     throw new Error("Method not implemented.");
   }
 
-    /**
-   * Find multiple entities by their unique identifiers.
-   *
-   * @abstract
-   * @param {string[]} ids
-   * @returns {Promise<Object[]>}
-   */
+  /**
+ * Find multiple entities by their unique identifiers.
+ *
+ * @abstract
+ * @param {string[]} ids
+ * @returns {Promise<Object[]>}
+ */
   async findManyByIds() {
-  throw new Error("Method not implemented.");
-}
+    throw new Error("Method not implemented.");
+  }
 }
