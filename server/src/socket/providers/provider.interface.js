@@ -25,7 +25,7 @@ export default class SocketProvider {
    *
    * @returns {void}
    */
-  initialize() {
+  initialize(server, options) {
     throw new Error("Method not implemented.");
   }
 
@@ -54,7 +54,7 @@ export default class SocketProvider {
    *
    * @returns {void}
    */
-  emit() {
+  emit(event, payload) {
     throw new Error("Method not implemented.");
   }
 
@@ -71,7 +71,41 @@ export default class SocketProvider {
    *
    * @returns {void}
    */
-  emitToRoom() {
+  emitToRoom(room, event, payload) {
+    throw new Error("Method not implemented.");
+  }
+
+  /**
+   * Add a connection to a room.
+   *
+   * @abstract
+   * @param {import("./connection.js").default} connection
+   * @param {string} room
+   * @returns {void}
+   */
+  join(connection, room) {
+    throw new Error("Method not implemented.");
+  }
+
+  /**
+   * Remove a connection from a room.
+   *
+   * @abstract
+   * @param {import("./connection.js").default} connection
+   * @param {string} room
+   * @returns {void}
+   */
+  leave(connection, room) {
+    throw new Error("Method not implemented.");
+  }
+
+  /**
+   * Shut the socket server down.
+   *
+   * @abstract
+   * @returns {void}
+   */
+  close() {
     throw new Error("Method not implemented.");
   }
 }
