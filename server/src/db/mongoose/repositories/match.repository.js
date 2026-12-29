@@ -19,6 +19,52 @@ class MatchRepository extends MongoRepository {
     }
 
     /**
+     * Retrieve matches, optionally filtered by scheduled date.
+     *
+     * Ordering:
+     * 1. Live matches — most recently updated first.
+     * 2. Upcoming matches — earliest scheduled first.
+     * 3. Completed matches — most recently updated first.
+     *
+     * @param {Object} options
+     * @param {Object} [options.scheduledAt] MongoDB date range.
+     * @returns {Promise<Array>}
+     */
+    async findMatches({ scheduledAt } = {}) {
+        const filter = {
+            status: {
+                $in: ["live", "upcoming", "completed"],
+            },
+        };
+
+        if (scheduledAt) {
+            filter.scheduledAt = scheduledAt;
+        }
+
+        const matches = await this.model
+            .find(filter)
+            .populate("teamA teamB");
+
+        const priority = {
+            live: 0,
+            upcoming: 1,
+            completed: 2,
+        };
+
+        return matches.sort((a, b) => {
+            const order = priority[a.status] - priority[b.status];
+
+            if (order !== 0) return order;
+
+            if (a.status === "upcoming") {
+                return new Date(a.scheduledAt) - new Date(b.scheduledAt);
+            }
+
+            return new Date(b.updatedAt) - new Date(a.updatedAt);
+        });
+    }
+
+    /**
      * Retrieve currently live matches.
      */
     async findLiveMatches() {
@@ -96,6 +142,52 @@ class MatchRepository extends MongoRepository {
             { $set: { paused } },
             { new: true }
         );
+    }
+
+    /**
+ * Verify that the prediction window hasn't changed.
+ *
+ * Incrementing Mongoose's built-in version key creates a write
+ * conflict with concurrent simulator transactions on the same
+ * Match document.
+ *
+ * No additional application-level schema field is required.
+ *
+ * @param {Object} expected
+ * @param {string} expected.matchId
+ * @param {number} expected.gameNo
+ * @param {number} expected.lastSeq
+ * @param {number} expected.innings
+ * @param {number} expected.legalBalls
+ * @param {import("mongoose").ClientSession} session
+ * @returns {Promise<boolean>}
+ */
+    async guardPredictionWindow({
+        matchId,
+        gameNo,
+        lastSeq,
+        innings,
+        legalBalls,
+    }, session) {
+        const result = await this.model.updateOne(
+            {
+                _id: matchId,
+                status: "live",
+                gameNo,
+                lastSeq,
+                "state.innings": innings,
+                "state.legalBalls": legalBalls,
+            },
+            {
+                $inc: { __v: 1 },
+            },
+            {
+                session,
+                timestamps: false,
+            },
+        );
+
+        return result.modifiedCount === 1;
     }
 
     // /**

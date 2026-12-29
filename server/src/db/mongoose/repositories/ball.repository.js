@@ -120,6 +120,15 @@ class BallRepository extends MongoRepository {
             extraType: null,
         });
     }
+
+    /**
+     * Delete all deliveries belonging to a match.
+     *
+     * @param {string} matchId
+     */
+    async deleteByMatchId(matchId) {
+        return this.model.deleteMany({ matchId });
+    }
 }
 
 export default new BallRepository();

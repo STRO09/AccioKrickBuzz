@@ -1,8 +1,9 @@
 // CricBuzz only. Leave this out of the template.
 import socketProvider from "../providers/provider.js";
 import repositories from "../../db/provider.js";
+import { MATCH_EVENTS, toMatchUpdate } from "../events/match.event.js";
 
-const { ball: ballRepository } = repositories;
+const { ball: ballRepository, match: matchRepository } = repositories;
 
 /** ?matchId=<id>&since=<seq> */
 export async function handleMatchConnection(connection) {
@@ -22,4 +23,7 @@ export async function handleMatchConnection(connection) {
     }
 
     connection.release((event, payload) => event !== "ball" || payload.seq > lastSeq);
+
+    const match = await matchRepository.findById(matchId);
+    if (match) connection.send(MATCH_EVENTS.UPDATE, toMatchUpdate(match));
 }

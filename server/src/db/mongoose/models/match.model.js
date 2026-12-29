@@ -20,7 +20,8 @@ const inningsStateSchema = new mongoose.Schema(
         lastBowler: ObjectId, // no consecutive overs
         nextBatter: { type: Number, default: 2 }, // index in players
         batters: [{ _id: false, id: ObjectId, runs: count, balls: count, out: Boolean }], // scorecard, top scorer
-        bowlers: [{ _id: false, id: ObjectId, legalBalls: count, runs: count, wickets: count }] // figures, 4-over cap
+        bowlers: [{ _id: false, id: ObjectId, legalBalls: count, runs: count, wickets: count }], // figures, 4-over cap
+        deliveriesInOver: count, // Every delivery, including wides and no-balls.
     },
     { _id: false }
 );

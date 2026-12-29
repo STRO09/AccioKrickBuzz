@@ -1,7 +1,7 @@
 import asyncHandler from "../utils/asyncHandler.js";
 import { success } from "../utils/response.js";
 import { register } from "../utils/metrics.js";
-import {formatDuration} from "../utils/DateTimeFormat.js"
+import { formatDuration } from "../utils/DateTimeFormat.js"
 
 class HealthController {
   /**
@@ -16,6 +16,18 @@ class HealthController {
         status: "ok",
         uptime: formatDuration(process.uptime()),
       },
+    });
+  });
+
+
+  /**
+ * Return the current health status of the application without uptime.
+ *
+ * @returns {Promise<void>}
+ */
+  health = asyncHandler(async (req, res) => {
+    return res.json({
+      status: "ok"
     });
   });
 

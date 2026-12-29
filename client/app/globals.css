@@ -311,20 +311,42 @@ h6 {
    8. GLOBAL UTILITIES
    ---------------------------------------------------------
    Keep this section extremely small.
-
-   If something only exists because one component needs it,
-   it probably does NOT belong here.
-
-   Example:
-
-   .text-balance {
-     text-wrap: balance;
-   }
    ========================================================= */
 
+::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--foreground);
+}
 
-   /* for the map dropdown, for the destination search bar to get hidden by start location search dropdown */
-   .maplibregl-ctrl-top-left
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* for the map dropdown, for the destination search bar to get hidden by start location search dropdown */
+.maplibregl-ctrl-top-left
   .maplibregl-ctrl-geocoder:nth-child(2) {
   z-index: 2 !important;
 }

@@ -1,6 +1,6 @@
 import { io } from "socket.io-client";
 
-import SocketClient from "./client.interface";
+import SocketClient from "./socket.interface";
 
 export default class SocketIOClient extends SocketClient {
     #socket;

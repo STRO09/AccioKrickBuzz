@@ -1,3 +1,5 @@
+import ApiError from "./ApiError.js";
+
 /**
  * Convert a duration such as `15m`, `2d`, or `1h` into milliseconds.
  *
@@ -66,4 +68,44 @@ export function formatDuration(milliseconds) {
   }
 
   return parts.join(" ");
+}
+
+
+/**
+ * Convert a UTC calendar date into a MongoDB date range.
+ *
+ * @param {string} date YYYY-MM-DD
+ * @returns {{ $gte: Date, $lt: Date }}
+ */
+export function getScheduledAtRange(date) {
+  if (
+    typeof date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date)
+  ) {
+    throw new ApiError({
+      statusCode: 400,
+      message: "Invalid date. Expected YYYY-MM-DD.",
+    });
+  }
+
+  const start = new Date(`${date}T00:00:00.000Z`);
+
+  // Reject impossible dates like 2026-02-30.
+  if (
+    Number.isNaN(start.getTime()) ||
+    start.toISOString().slice(0, 10) !== date
+  ) {
+    throw new ApiError({
+      statusCode: 400,
+      message: "Invalid calendar date.",
+    });
+  }
+
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 1);
+
+  return {
+    $gte: start,
+    $lt: end,
+  };
 }

@@ -22,6 +22,7 @@ export function createInnings({ innings, battingTeam, bowlingTeam, target = null
         nextBatter: 2,
         batters: [striker, nonStriker].map((id) => ({ id, runs: 0, balls: 0, out: false })),
         bowlers: [],
+        deliveriesInOver: 0
     };
 }
 
@@ -95,5 +96,26 @@ export function ensureBowler(state, bowlingPlayers, rng = Math.random) {
 
     if (!choices.length) throw new Error("No eligible bowler: a team needs at least 5.");
     return { ...state, bowler: ids.get(choices[Math.floor(rng() * choices.length)]) };
+}
+
+/**
+ * Check whether the current over has received at least one delivery.
+ */
+export function hasOverStarted(state) {
+    return (state.deliveriesInOver ?? 0) > 0;
+}
+
+/**
+ * Get the current over number (1-based).
+ */
+export function getCurrentOver(state) {
+    return Math.floor(state.legalBalls / 6) + 1;
+}
+
+/**
+ * Get the next over accepting predictions.
+ */
+export function getNextPredictableOver(state) {
+    return getCurrentOver(state) + Number(hasOverStarted(state));
 }
 

@@ -10,7 +10,8 @@ import repositories from "../db/provider.js";
 import logger from "../utils/logger.js";
 import { generateDelivery } from "../engine/deliveryGenerator.js";
 import { applyDelivery } from "../engine/scoringEngine.js";
-import { ensureBowler, isInningsOver } from "../engine/inningsState.js";
+import { ensureBowler, isInningsOver, getCurrentOver } from "../engine/inningsState.js";
+import { ballCreated } from "../socket/events/match.event.js";
 import { simulationConfig } from "../config/simulation.config.js";
 
 const { match: matchRepository, ball: ballRepository } = repositories;
@@ -22,7 +23,6 @@ class SimulationService {
     #pending = new Map();
 
     // Hooks, replaced from outside. The defaults do nothing.
-    publish = () => { }; // socket layer: send a message to viewers
     onDelivery = async () => { }; // later: commentary and prediction scoring
     onInningsEnd = async () => null; // match.service: returns ms to wait, or null to stop
 
@@ -77,27 +77,73 @@ class SimulationService {
         // i.e. at the start of an innings or right after an over ends.
         const ready = ensureBowler(state, bowling.players);
         const battingOrder = batting.players.map((p) => p._id);
-        const { state: next, ball } = applyDelivery(ready, generateDelivery(), battingOrder);
+        const { state: next, ball } = applyDelivery(
+            ready,
+            generateDelivery(),
+            battingOrder,
+        );
+
+        /**
+         * Capture the over context before updating the innings state.
+         */
+        const innings = state.innings;
+        const over = getCurrentOver(state);
+
+        /**
+         * Count every delivery, including wides and no-balls.
+         */
+        const deliveriesInOver = (state.deliveriesInOver ?? 0) + 1;
+
+        /**
+         * An over ends after six legal deliveries.
+         */
+        const completedOver =
+            next.legalBalls > state.legalBalls &&
+            next.legalBalls % 6 === 0;
+
+        const inningsOver = isInningsOver(next);
+        const overEnded = completedOver || inningsOver;
+
+        /**
+         * Reset the delivery counter when the over or innings ends.
+         */
+        next.deliveriesInOver = overEnded ? 0 : deliveriesInOver;
 
         const data = {
             ...this.#withNames(ball, [...batting.players, ...bowling.players]),
             matchId,
             gameNo,
-            seq: lastSeq + 1, // never resets; clients use it to catch up
+            seq: lastSeq + 1,
         };
 
-        // 3. Save match state and ball together: both or neither.
+        /**
+         * Save match state and ball together.
+         */
         const saved = await matchRepository.withTransaction(async (session) => {
-            // Returns null if lastSeq/gameNo changed since we loaded (e.g. admin reset).
-            const updated = await matchRepository.commitDelivery(matchId, { lastSeq, gameNo }, next, session);
-            return updated ? ballRepository.create(data, { session }) : null;
-        });
-        if (!saved) return {}; // discard this ball, try again next tick
+            const updated = await matchRepository.commitDelivery(
+                matchId,
+                { lastSeq, gameNo },
+                next,
+                session,
+            );
 
-        // 4. Publish only what is already saved.
-        const inningsOver = isInningsOver(next);
-        const overEnded = !next.bowler || inningsOver; // triggers prediction scoring
-        this.#announce(matchId, saved.toObject(), overEnded);
+            return updated
+                ? ballRepository.create(data, { session })
+                : null;
+        });
+
+        if (!saved) return {};
+
+        /**
+         * Notify subscribers only after successful persistence.
+         */
+        this.#announce(matchId, saved.toObject(), {
+            overEnded,
+            inningsOver,
+            innings,
+            over,
+            gameNo,
+        });
 
         return { inningsOver };
     }
@@ -119,12 +165,28 @@ class SimulationService {
     }
 
     // Deliberately not awaited: slow commentary must never delay the next ball.
-    #announce(matchId, ball, overEnded) {
-        const message = { ...ball, type: "ball" }; // shape required by the contract
+    #announce(matchId, ball, context) {
+        const message = { ...ball, type: "ball" };
+
+        // Publish the saved delivery to connected fans.
         Promise.resolve()
-            .then(() => this.publish(matchId, message))
-            .then(() => this.onDelivery(message, { overEnded }))
-            .catch((error) => logger.error("Delivery listener failed", { matchId, error: error.message }));
+            .then(() => ballCreated(matchId, message))
+            .catch((error) =>
+                logger.error("Ball publish failed", {
+                    matchId,
+                    error: error.message,
+                }),
+            );
+
+        // Process prediction scoring independently of WebSocket delivery.
+        Promise.resolve()
+            .then(() => this.onDelivery(message, context))
+            .catch((error) =>
+                logger.error("Delivery listener failed", {
+                    matchId,
+                    error: error.message,
+                }),
+            );
     }
 
     // setTimeout, not setInterval: the next ball is queued only after this one finishes.

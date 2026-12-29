@@ -1,4 +1,4 @@
-import SocketClient from "./client.interface";
+import SocketClient from "./socket.interface";
 
 export default class WsClient extends SocketClient {
     #url;
@@ -12,7 +12,7 @@ export default class WsClient extends SocketClient {
 
     constructor(url, { path = "/ws", query } = {}) {
         super();
-        this.#url = url;
+        this.#url = url || (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
         this.#path = path;
         this.#query = query;
     }

@@ -5,7 +5,12 @@ import { createSocket, getSocket } from "@/lib/socket/socket-client";
 
 export const SocketContext = createContext(null);
 
-export function SocketProvider({ children, shared = false, options = {} }) {
+const NO_OPTIONS = {};
+export function SocketProvider({
+  children,
+  shared = false,
+  options = NO_OPTIONS,
+}) {
   const socket = useMemo(
     () => (shared ? getSocket(options) : createSocket(options)),
     [shared, options],

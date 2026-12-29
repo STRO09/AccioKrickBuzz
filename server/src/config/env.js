@@ -58,7 +58,7 @@ const env = {
 
   JWT_SECRET: required("JWT_SECRET"),
 
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "15m",
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "3h",
 
   // REFRESH_EXPIRES_IN:
   //   authStrategy === "jwt-refresh"

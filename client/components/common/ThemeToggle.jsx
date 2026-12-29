@@ -1,22 +1,27 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { cn } from "@/lib/utils";
 
+const emptySubscribe = () => () => {};
+
 /**
  * Theme Toggle
  *
- * The supplied className can override the component's defaults.
- *
- * Example:
- * <ThemeToggle className="h-10 w-10 rounded-full" />
- *
+ * Uses useSyncExternalStore for mount detection so SSR and initial
+ * client hydration match without React hydration mismatches.
  */
 export function ThemeToggle({ className, ...props }) {
   const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
-  const isDark = resolvedTheme === "dark";
+  const isDark = mounted && resolvedTheme === "dark";
 
   return (
     <button

@@ -14,7 +14,7 @@ class JwtStrategy extends TokenStrategy {
    * @param {Object} user
    * Authenticated User object 
    *
-   * @returns {string}
+   * @returns {{accessToken : string}}
    * Signed access token.
    */
   issue(user) {

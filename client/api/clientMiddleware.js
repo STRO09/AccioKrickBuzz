@@ -35,11 +35,48 @@ import {
   isRetryableMethod,
   isRetryableStatus,
 } from "../utils/retry";
+import { AUTH_EVENTS, AUTH_STORAGE_KEYS } from "../constants/auth";
 
 /**
  * Public backend API URL exposed to browser.
  */
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/**
+ * Retrieve the access token for the current browser session.
+ *
+ * Protected API requests use Bearer authentication.
+ * Public requests simply proceed without an Authorization header.
+ */
+function getSessionHeaders() {
+  if (typeof window === "undefined") return {};
+
+  try {
+    const token = window.localStorage.getItem(AUTH_STORAGE_KEYS.accessToken);
+
+    return token
+      ? { Authorization: `Bearer ${token}` }
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function clearBrowserSession() {
+  if (typeof window === "undefined") return;
+  try {
+    const hadSession =
+      Boolean(window.localStorage.getItem(AUTH_STORAGE_KEYS.user)) ||
+      Boolean(window.localStorage.getItem(AUTH_STORAGE_KEYS.accessToken));
+    window.localStorage.removeItem(AUTH_STORAGE_KEYS.user);
+    window.localStorage.removeItem(AUTH_STORAGE_KEYS.accessToken);
+    if (hadSession) {
+      window.dispatchEvent(new CustomEvent(AUTH_EVENTS.unauthorized));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 /**
  * Low-level browser-side fetch wrapper.
@@ -83,6 +120,7 @@ async function clientFetch(endpoint, options = {}) {
 
     headers: {
       "Content-Type": "application/json",
+      ...getSessionHeaders(),
       ...headers,
     },
 
@@ -99,12 +137,19 @@ async function clientFetch(endpoint, options = {}) {
 
     const res = canRetry
       ? await withRetry(fetchOperation, {
-          retries,
-          retryDelay,
+        retries,
+        retryDelay,
 
-          shouldRetry: (response) => isRetryableStatus(response.status),
-        })
+        shouldRetry: (response) => isRetryableStatus(response.status),
+      })
       : await fetchOperation();
+
+    /**
+     * Clear stale browser session on 401 so stateless JWT clients log out immediately.
+     */
+    if (res.status === 401 && !endpoint.startsWith("/auth/")) {
+      clearBrowserSession();
+    }
 
     /**
      * Detect whether response is JSON.
