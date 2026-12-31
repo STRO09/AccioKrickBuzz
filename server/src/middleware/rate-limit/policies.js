@@ -39,6 +39,7 @@ const policies = {
     });
   },
 
+  //
   chat() {
     return strategies.byUser({
       windowMs: 10_000,
