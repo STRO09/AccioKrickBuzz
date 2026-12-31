@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { MotionConfig } from "motion/react";
 import Link from "next/link";
 import { ArrowLeft, Menu, MessageSquare, Trophy } from "lucide-react";
 import { useLiveMatch } from "@/hooks/use-live-match";
+import { useMatchChat } from "@/hooks/use-match-chat";
 import { MatchScoreboard } from "./MatchScoreboard";
 import { CurrentPlayStrip } from "./CurrentPlayStrip";
 import { AiCommentaryBanner } from "./AiCommentaryBanner";
@@ -12,6 +14,7 @@ import { PredictionsPanel } from "./PredictionsPanel";
 import { FanChatPanel } from "./FanChatPanel";
 import { MobileEdgeDrawer } from "./MobileEdgeDrawer";
 import { AskMatchWidget } from "./AskMatchWidget";
+import { WinnerBanner } from "./WinnerBanner";
 
 export function MatchContent({
   initialMatch,
@@ -21,8 +24,17 @@ export function MatchContent({
   initialChatMessages,
   isChatAvailable = false,
 }) {
-  const { match, balls, latestBall, connectionStatus, syncError, lastSeq } =
-    useLiveMatch({ initialMatch, initialBalls, cursor });
+  const {
+    match,
+    balls,
+    latestBall,
+    connectionStatus,
+    syncError,
+    lastSeq,
+    isReplaying,
+  } = useLiveMatch({ initialMatch, initialBalls, cursor });
+
+  const chat = useMatchChat(initialMatch._id, initialChatMessages);
 
   const [mobileLeftOpen, setMobileLeftOpen] = useState(false);
   const [mobileRightOpen, setMobileRightOpen] = useState(false);
@@ -36,6 +48,7 @@ export function MatchContent({
   }, []);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-4 pb-20 sm:px-6 lg:px-8 lg:py-6">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between gap-2">
@@ -54,12 +67,17 @@ export function MatchContent({
         )}
       </div>
 
+      <WinnerBanner match={match} />
       {/* A. Scoreboard Hero */}
-      <MatchScoreboard
-        match={match}
-        connectionStatus={connectionStatus}
-        lastSeq={lastSeq}
-      />
+      <div className="relative">
+        <MatchScoreboard
+          match={match}
+          latestBall={latestBall}
+          connectionStatus={connectionStatus}
+          lastSeq={lastSeq}
+          isReplaying={isReplaying}
+        />
+      </div>
 
       {/* B. Current Players & Current Over */}
       <CurrentPlayStrip match={match} balls={balls} />
@@ -89,7 +107,8 @@ export function MatchContent({
         <div className="lg:col-span-3">
           <FanChatPanel
             match={match}
-            initialMessages={initialChatMessages}
+            messages={chat.messages}
+            onSend={chat.send}
             isAvailable={isChatAvailable}
             collapsible
           />
@@ -148,7 +167,8 @@ export function MatchContent({
       >
         <FanChatPanel
           match={match}
-          initialMessages={initialChatMessages}
+          messages={chat.messages}
+          onSend={chat.send}
           isAvailable={isChatAvailable}
           collapsible={false}
           hideHeader
@@ -159,5 +179,6 @@ export function MatchContent({
       {/* Ask the Match AI Assistant */}
       <AskMatchWidget match={match} balls={balls} />
     </div>
+    </MotionConfig>
   );
 }

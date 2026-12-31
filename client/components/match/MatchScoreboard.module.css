@@ -1,0 +1,67 @@
+/* Scoreline: stable digit slots so updates never shift layout, with semantic
+   tone changes that give boundaries and wickets visual consequence. */
+
+.scoreValue {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  transform-origin: left center;
+}
+
+.digit {
+  display: inline-block;
+  text-align: right;
+  transition: opacity var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+
+.runs {
+  min-width: 2.5ch;
+}
+
+.wickets {
+  min-width: 1ch;
+}
+
+.slash {
+  opacity: 0.45;
+  padding: 0 0.06em;
+}
+
+/* Boundary tone on the runs figure itself. */
+.scoreValue[data-outcome="four"] .runs {
+  color: var(--primary);
+}
+
+.scoreValue[data-outcome="six"] .runs {
+  color: var(--success);
+}
+
+/* Wickets are the consequence of a dismissal: runs recede, wickets turn red. */
+.scoreValue[data-moment="bowled"] .runs,
+.scoreValue[data-moment="out"] .runs {
+  opacity: 0.45;
+}
+
+.scoreValue[data-moment="bowled"] .wickets,
+.scoreValue[data-moment="out"] .wickets {
+  color: var(--destructive);
+}
+
+/* Innings / match situation transitions. */
+.situation {
+  transition: color var(--duration-normal) var(--ease-out);
+}
+
+.statValue {
+  font-variant-numeric: tabular-nums;
+  transition: color var(--duration-normal) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digit,
+  .situation,
+  .statValue {
+    transition-duration: 0.01ms !important;
+  }
+}

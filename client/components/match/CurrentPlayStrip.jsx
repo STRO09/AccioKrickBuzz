@@ -1,3 +1,7 @@
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { DURATION, EASE_OUT } from "./motion";
 import {
   formatBallOutcome,
   formatEconomy,
@@ -16,6 +20,7 @@ const BALL_TONE_CLASSES = {
 };
 
 export function CurrentPlayStrip({ match, balls = [] }) {
+  const reduce = useReducedMotion();
   const state = match?.state;
   if (!state) return null;
 
@@ -174,21 +179,31 @@ export function CurrentPlayStrip({ match, balls = [] }) {
 
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto py-0.5">
           {fallbackRecentBalls.length > 0 ? (
-            fallbackRecentBalls.map((ball) => {
-              const { label, tone } = formatBallOutcome(ball);
-              return (
-                <span
-                  key={ball.seq}
-                  title={`Over ${ball.over}.${ball.ball}: ${label}`}
-                  className={cn(
-                    "inline-flex h-8 min-w-[2rem] shrink-0 items-center justify-center rounded-md border px-1.5 font-mono text-xs font-bold tabular-nums",
-                    BALL_TONE_CLASSES[tone],
-                  )}
-                >
-                  {label}
-                </span>
-              );
-            })
+            <AnimatePresence initial={false}>
+              {fallbackRecentBalls.map((ball) => {
+                const { label, tone } = formatBallOutcome(ball);
+                return (
+                  <motion.span
+                    key={ball.seq}
+                    title={`Over ${ball.over}.${ball.ball}: ${label}`}
+                    initial={{
+                      opacity: 0,
+                      scale: reduce ? 1 : 0.9,
+                      y: reduce ? 0 : 4,
+                    }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: reduce ? 1 : 0.9 }}
+                    transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                    className={cn(
+                      "inline-flex h-8 min-w-[2rem] shrink-0 items-center justify-center rounded-md border px-1.5 font-mono text-xs font-bold tabular-nums",
+                      BALL_TONE_CLASSES[tone],
+                    )}
+                  >
+                    {label}
+                  </motion.span>
+                );
+              })}
+            </AnimatePresence>
           ) : (
             <span className="text-xs text-muted-foreground">
               Waiting for deliveries...

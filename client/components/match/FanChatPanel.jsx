@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ChevronDown,
   ChevronUp,
@@ -9,44 +10,28 @@ import {
   Send,
 } from "lucide-react";
 import { Button } from "@/components/common/button";
-import { cricketClientApi } from "@/api/client/cricketClientApi";
 import { formatChatTimestamp } from "@/lib/cricket/formatters";
 import { useAuth } from "@/providers/auth-provider";
+import { CollapsibleSection } from "./CollapsibleSection";
+import { DURATION, EASE_OUT } from "./motion";
 import { cn } from "@/lib/utils";
 
 export function FanChatPanel({
   match,
-  initialMessages = [],
+  messages = [],
+  onSend,
   isAvailable = true,
   collapsible = true,
   hideHeader = false,
   className,
 }) {
-  const { user, isAuthenticated, requireAuth } = useAuth();
+  const { isAuthenticated, requireAuth } = useAuth();
+  const reduce = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
-  const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
-  const [loading, setLoading] = useState(initialMessages.length === 0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const listRef = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    cricketClientApi
-      .getChatMessages(match._id)
-      .then((res) => {
-        if (active && res.messages) {
-          setMessages(res.messages);
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [match._id]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -54,25 +39,15 @@ export function FanChatPanel({
     }
   }, [messages.length, collapsed]);
 
-  const sendMessage = async (textToSend, activeUser) => {
+  const sendMessage = async (textToSend) => {
     const trimmed = textToSend.trim();
     if (!trimmed || !isAvailable) return;
     setError("");
     setSending(true);
     try {
-      const res = await cricketClientApi.sendChatMessage(
-        match._id,
-        trimmed,
-        activeUser || user,
-      );
-      if (res.error) {
-        setError(res.error);
-        return;
-      }
-      if (res.message) {
-        setMessages((prev) => [...prev, res.message]);
-        setDraft("");
-      }
+      const res = await onSend(trimmed);
+      if (res.error) setError(res.error);
+      else setDraft("");
     } finally {
       setSending(false);
     }
@@ -87,8 +62,8 @@ export function FanChatPanel({
     requireAuth({
       reason: "Sign in to join the live Fan Chat and post your reaction.",
       matchContext: matchTitle,
-      onAuthenticated: (loggedInUser) => {
-        void sendMessage(trimmed, loggedInUser);
+      onAuthenticated: () => {
+        void sendMessage(trimmed);
       },
     });
   };
@@ -138,7 +113,7 @@ export function FanChatPanel({
         </div>
       )}
 
-      {!collapsed && (
+      <CollapsibleSection open={!collapsed} className="flex-1">
         <div className="flex flex-1 flex-col p-4">
           {!isAvailable ? (
             // Chat failed to initialize.
@@ -171,29 +146,34 @@ export function FanChatPanel({
                     </p>
                   </div>
                 ) : (
-                  messages.map((msg, idx) => (
-                    <div
-                      key={msg.id || msg._id || idx}
-                      className="rounded-lg border border-border/80 bg-surface/30 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-foreground">
-                          {msg.name}
-                        </span>
+                  <AnimatePresence initial={false}>
+                    {messages.map((msg, idx) => (
+                      <motion.div
+                        key={msg.id || msg._id || idx}
+                        initial={{ opacity: 0, y: reduce ? 0 : 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                        className="rounded-lg border border-border/80 bg-surface/30 px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-foreground">
+                            {msg.name}
+                          </span>
 
-                        <span
-                          className="font-mono text-[10px] text-muted-foreground"
-                          suppressHydrationWarning
-                        >
-                          {formatChatTimestamp(msg.createdAt)}
-                        </span>
-                      </div>
+                          <span
+                            className="font-mono text-[10px] text-muted-foreground"
+                            suppressHydrationWarning
+                          >
+                            {formatChatTimestamp(msg.createdAt)}
+                          </span>
+                        </div>
 
-                      <p className="mt-1 break-words text-sm leading-snug text-foreground">
-                        {msg.text}
-                      </p>
-                    </div>
-                  ))
+                        <p className="mt-1 break-words text-sm leading-snug text-foreground">
+                          {msg.text}
+                        </p>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 )}
               </div>
 
@@ -257,7 +237,7 @@ export function FanChatPanel({
             </>
           )}
         </div>
-      )}
+      </CollapsibleSection>
     </section>
   );
 }

@@ -22,9 +22,10 @@ const BOWLER = { legalBalls: 0, runs: 0, wickets: 0 };
 
 /** Match snapshot + one delivery = next snapshot. */
 export function applyBall(match, ball) {
-  if (!match?.state) return match;
+  if (!match) return match;
 
-  let { state } = match;
+  // An upcoming match has no state yet; the first ball creates it.
+  let state = match.state ?? {};
   if (ball.innings !== state.innings || ball.gameNo !== match.gameNo) {
     // teamA always bats first.
     const [batting, bowling] =
@@ -76,6 +77,7 @@ export function applyBall(match, ball) {
     ...match,
     gameNo: ball.gameNo,
     lastSeq: ball.seq,
+    status: match.status === "upcoming" ? "live" : match.status,
     state: {
       ...state,
       runs: score.runs,
@@ -99,6 +101,7 @@ export function useLiveMatch({ initialMatch, initialBalls = [], cursor }) {
   const [match, setMatch] = useState(initialMatch);
   const [balls, setBalls] = useState(() => [...initialBalls].sort((a, b) => a.seq - b.seq));
   const [hasConnected, setHasConnected] = useState(false);
+  const [isReplaying, setIsReplaying] = useState(false);
 
   useEffect(() => {
     let connectedBefore = false;
@@ -114,7 +117,10 @@ export function useLiveMatch({ initialMatch, initialBalls = [], cursor }) {
     // Missed balls are played back one by one.
     function play() {
       const ball = queue.shift();
-      if (!ball) return (timer = null);
+      if (!ball) {
+        setIsReplaying(false);
+        return (timer = null);
+      }
       show(ball);
       timer = setTimeout(play, queue.length ? PLAYBACK_MS : 0);
     }
@@ -130,10 +136,16 @@ export function useLiveMatch({ initialMatch, initialBalls = [], cursor }) {
       cursor.current = ball.seq;
       if (!catchingUp) return show(ball);
       queue.push(ball);
-      if (!timer) play();
+      if (!timer) {
+        setIsReplaying(true);
+        play();
+      }
     });
 
     const offUpdate = onEvent(MATCH_EVENTS.UPDATE, ({ status, paused, result }) => {
+      // The server sends UPDATE after its reconnect replay, so the catch-up
+      // window is unambiguously closed (even when no balls were missed).
+      catchingUp = false;
       setMatch((previous) => previous && { ...previous, status, paused, result });
     });
 
@@ -158,6 +170,7 @@ export function useLiveMatch({ initialMatch, initialBalls = [], cursor }) {
     latestBall: balls.at(-1) ?? null,
     currentRunRate: state ? formatRunRate(state.runs, state.legalBalls) : "0.00",
     connectionStatus,
+    isReplaying,
     syncError: null, // kept so existing UI still works; the socket replays by itself
     lastSeq: balls.at(-1)?.seq ?? match?.lastSeq ?? 0,
   };

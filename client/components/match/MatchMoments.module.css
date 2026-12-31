@@ -1,0 +1,103 @@
+/* Broadcast-style moment choreography: number-level accents + an editorial
+   label in a dedicated lane beneath the score. No layout shift, no digit cover. */
+
+.lane {
+  position: relative;
+  height: 1.75rem;
+  margin-top: 0.25rem;
+  pointer-events: none;
+}
+
+.laneItem {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sixItem {
+  font-size: 1.125rem;
+  letter-spacing: 0.16em;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+.outMark {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.word {
+  display: inline-block;
+}
+
+.dismissal {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.four {
+  color: var(--primary);
+}
+
+.six {
+  color: var(--success);
+}
+
+.wicketTone {
+  color: var(--destructive);
+}
+
+/* Number-level consequences, anchored inside the score value. */
+
+.sweep {
+  position: absolute;
+  left: -0.25rem;
+  right: -0.25rem;
+  bottom: -0.3rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  left: -0.75rem;
+  top: 50%;
+  width: calc(100% + 1.5rem);
+  height: 2.75rem;
+  margin-top: -1.375rem;
+  border: 1.5px solid currentColor;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.fracture {
+  position: absolute;
+  right: -0.15rem;
+  top: -0.15rem;
+  bottom: -0.15rem;
+  width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: top center;
+  pointer-events: none;
+}

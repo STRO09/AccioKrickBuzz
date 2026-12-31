@@ -1,0 +1,39 @@
+/* One-shot result reveal on live -> completed; static on direct completion. */
+
+.banner {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--success) 14%, var(--background)),
+    color-mix(in srgb, var(--success) 6%, var(--background))
+  );
+}
+
+.accentRule {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--success);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.trophy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-md);
+  background: color-mix(in srgb, var(--warning) 14%, var(--background));
+}
+
+.crest {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.copy {
+  min-width: 0;
+  flex: 1;
+}

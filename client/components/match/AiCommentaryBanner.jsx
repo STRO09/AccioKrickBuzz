@@ -1,8 +1,13 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
 import { Sparkles } from "lucide-react";
+import { DURATION, EASE_OUT } from "./motion";
 import { formatBallOutcome } from "@/lib/cricket/formatters";
 import { cn } from "@/lib/utils";
 
 export function AiCommentaryBanner({ latestBall, isLive }) {
+  const reduce = useReducedMotion();
   const outcome = latestBall ? formatBallOutcome(latestBall) : null;
 
   return (
@@ -14,7 +19,13 @@ export function AiCommentaryBanner({ latestBall, isLive }) {
         <Sparkles className="h-4 w-4" aria-hidden="true" />
       </span>
 
-      <div className="min-w-0 flex-1">
+      <motion.div
+        key={latestBall?.seq ?? "empty"}
+        initial={{ opacity: 0.55, y: reduce ? 0 : 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+        className="min-w-0 flex-1"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary">
             AI Ball Commentary
@@ -60,7 +71,7 @@ export function AiCommentaryBanner({ latestBall, isLive }) {
             Ball-by-ball AI commentary will appear here once deliveries begin.
           </p>
         )}
-      </div>
+      </motion.div>
     </section>
   );
 }

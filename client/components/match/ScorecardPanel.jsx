@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { CollapsibleSection } from "./CollapsibleSection";
+import { DURATION, EASE_OUT } from "./motion";
 import {
   formatBallOutcome,
   formatEconomy,
@@ -83,7 +86,7 @@ export function ScorecardPanel({
         )}
       </div>
 
-      {!collapsed && (
+      <CollapsibleSection open={!collapsed}>
         <div className="space-y-5 p-4">
           {!activeInnings ? (
             <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
@@ -109,13 +112,23 @@ export function ScorecardPanel({
                         aria-selected={active}
                         onClick={() => setSelectedInnings(inn.innings)}
                         className={cn(
-                          "rounded-sm px-3 py-1.5 text-xs font-medium transition-colors",
+                          "relative rounded-sm px-3 py-1.5 text-xs font-medium transition-colors",
                           active
-                            ? "bg-background text-foreground shadow-sm"
+                            ? "text-foreground"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >
-                        {team?.shortName || `Inn ${inn.innings}`} ({inn.runs}/{inn.wickets})
+                        {active && (
+                          <motion.span
+                            layoutId="scorecard-innings-tab"
+                            className="absolute inset-0 rounded-sm bg-background shadow-sm"
+                            transition={{ duration: DURATION.normal, ease: EASE_OUT }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {team?.shortName || `Inn ${inn.innings}`} ({inn.runs}/{inn.wickets})
+                        </span>
                       </button>
                     );
                   })}
@@ -297,7 +310,7 @@ export function ScorecardPanel({
             </>
           )}
         </div>
-      )}
+      </CollapsibleSection>
     </section>
   );
 }

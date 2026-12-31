@@ -129,8 +129,9 @@ class MatchService {
                     throw new ApiError({ statusCode: 409, message: "Match is completed. Use reset." });
                 }
                 await matchRepository.setPaused(matchId, false);
+                const delay = match.status === "upcoming" ? simulationConfig(matchId).startDelayMs : 0;
                 if (match.status === "upcoming") await this.#begin(match);
-                simulationService.start(matchId);
+                simulationService.start(matchId, delay);
                 break;
 
             case "pause":
@@ -186,7 +187,7 @@ class MatchService {
         for (const match of await matchRepository.findUpcomingMatches()) {
             if (!match.scheduledAt || match.scheduledAt > new Date()) continue;
             await this.#begin(match);
-            if (!match.paused) simulationService.start(match._id);
+            if (!match.paused) simulationService.start(match._id, simulationConfig(match._id).startDelayMs);
         }
     }
 }

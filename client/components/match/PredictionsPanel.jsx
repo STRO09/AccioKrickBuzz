@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -11,6 +12,8 @@ import {
 import { Button } from "@/components/common/button";
 import { cricketClientApi } from "@/api/client/cricketClientApi";
 import { useAuth } from "@/providers/auth-provider";
+import { CollapsibleSection } from "./CollapsibleSection";
+import { DURATION, EASE_OUT } from "./motion";
 import { cn } from "@/lib/utils";
 
 const BUCKETS = [
@@ -71,6 +74,7 @@ export function PredictionsPanel({
   className,
 }) {
   const { isAuthenticated, requireAuth } = useAuth();
+  const reduce = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [tab, setTab] = useState("predict"); // "predict" | "leaderboard"
   const [internalPredictions, setInternalPredictions] = useState({});
@@ -300,7 +304,7 @@ export function PredictionsPanel({
         </div>
       )}
 
-      {!collapsed && (
+      <CollapsibleSection open={!collapsed}>
         <div className="space-y-4 p-4">
           {/* Predict vs Leaderboard switcher */}
           <div
@@ -314,13 +318,21 @@ export function PredictionsPanel({
               aria-selected={tab === "predict"}
               onClick={() => setTab("predict")}
               className={cn(
-                "rounded-sm py-1.5 text-xs font-medium transition-colors",
+                "relative rounded-sm py-1.5 text-xs font-medium transition-colors",
                 tab === "predict"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Next Over
+              {tab === "predict" && (
+                <motion.span
+                  layoutId="predictions-tab"
+                  className="absolute inset-0 rounded-sm bg-background shadow-sm"
+                  transition={{ duration: DURATION.normal, ease: EASE_OUT }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">Next Over</span>
             </button>
             <button
               type="button"
@@ -328,14 +340,22 @@ export function PredictionsPanel({
               aria-selected={tab === "leaderboard"}
               onClick={() => setTab("leaderboard")}
               className={cn(
-                "inline-flex items-center justify-center gap-1 rounded-sm py-1.5 text-xs font-medium transition-colors",
+                "relative inline-flex items-center justify-center gap-1 rounded-sm py-1.5 text-xs font-medium transition-colors",
                 tab === "leaderboard"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "text-foreground"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Trophy className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
-              <span>Standings</span>
+              {tab === "leaderboard" && (
+                <motion.span
+                  layoutId="predictions-tab"
+                  className="absolute inset-0 rounded-sm bg-background shadow-sm"
+                  transition={{ duration: DURATION.normal, ease: EASE_OUT }}
+                  aria-hidden="true"
+                />
+              )}
+              <Trophy className="relative z-10 h-3.5 w-3.5 text-warning" aria-hidden="true" />
+              <span className="relative z-10">Standings</span>
             </button>
           </div>
 
@@ -469,9 +489,18 @@ export function PredictionsPanel({
           ) : (
             <div className="space-y-2">
               {leaderboardLoading && leaderboard.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  Loading standings...
-                </p>
+                <div className="space-y-2 py-2" aria-busy="true" aria-label="Loading standings">
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      key={row}
+                      className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2"
+                    >
+                      <span className="h-3 w-6 rounded-sm bg-surface" />
+                      <span className="h-3 flex-1 rounded-sm bg-surface" />
+                      <span className="h-3 w-8 rounded-sm bg-surface" />
+                    </div>
+                  ))}
+                </div>
               ) : leaderboardError && leaderboard.length === 0 ? (
                 <div className="space-y-3 py-5 text-center">
                   <p role="alert" className="text-xs text-destructive">
@@ -527,7 +556,15 @@ export function PredictionsPanel({
                             </td>
 
                             <td className="px-3 py-2 text-right font-mono font-bold tabular-nums text-primary">
-                              {row.points}
+                              <motion.span
+                                key={row.points}
+                                className="inline-block"
+                                initial={{ opacity: 0.5, y: reduce ? 0 : 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                              >
+                                {row.points}
+                              </motion.span>
                             </td>
                           </tr>
                         ))}
@@ -539,7 +576,7 @@ export function PredictionsPanel({
             </div>
           )}
         </div>
-      )}
+      </CollapsibleSection>
     </section>
   );
 }

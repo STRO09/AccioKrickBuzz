@@ -1,5 +1,11 @@
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MapPin, Radio, Wifi, WifiOff } from "lucide-react";
 import { TeamCrest } from "@/components/cricket/TeamCrest";
+import { MatchMoments, MomentAccent, useMatchMoment } from "./MatchMoments";
+import { DURATION, EASE_OUT, SPRING } from "./motion";
+import scoreStyles from "./MatchScoreboard.module.css";
 import {
   formatMatchTime,
   formatRequiredRunRate,
@@ -8,7 +14,32 @@ import {
 } from "@/lib/cricket/formatters";
 import { cn } from "@/lib/utils";
 
-export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
+function AnimatedStat({ value, className }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.p
+      key={value}
+      className={`${scoreStyles.statValue} ${className}`}
+      initial={{ opacity: 0.6, y: reduce ? 0 : 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+    >
+      {value}
+    </motion.p>
+  );
+}
+
+export function MatchScoreboard({
+  match,
+  latestBall,
+  connectionStatus,
+  lastSeq,
+  isReplaying = false,
+}) {
+  const reduce = useReducedMotion();
+  const moment = useMatchMoment(match, latestBall, isReplaying);
+  const isWicketMoment = moment?.type === "bowled" || moment?.type === "out";
+
   if (!match) return null;
 
   const {
@@ -55,6 +86,12 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
       ? formatRequiredRunRate(target, activeInnings.runs, activeInnings.legalBalls)
       : null;
 
+  const situationKey = isCompleted
+    ? `result-${result}`
+    : target != null && runsNeeded != null
+      ? `chase-${runsNeeded}-${ballsRemaining}`
+      : `innings-${status}`;
+
   return (
     <section
       aria-label="Match scoreboard"
@@ -72,9 +109,7 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
                 isCompleted && "bg-success/15 text-success",
               )}
             >
-              {isLive && (
-                <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-              )}
+              {isLive && <Radio className="h-3.5 w-3.5" aria-hidden="true" />}
               {_id === "demo" ? "LIVE DEMO" : status.toUpperCase()}
             </span>
 
@@ -153,14 +188,56 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
               </div>
             </div>
 
-            {/* Big Score + Overs */}
-            <div className="flex flex-wrap items-baseline gap-3 font-mono tabular-nums">
-              <span className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                {activeInnings.runs}/{activeInnings.wickets}
-              </span>
-              <span className="text-base font-medium text-muted-foreground sm:text-lg">
-                ({legalBallsToOvers(activeInnings.legalBalls)} / 20 ov)
-              </span>
+            {/* Big Score + Overs + Dedicated Moment Lane */}
+            <div>
+              <div className="flex flex-wrap items-baseline gap-3 font-mono tabular-nums">
+                <motion.div
+                  className={`${scoreStyles.scoreValue} text-3xl font-bold tracking-tight text-foreground sm:text-4xl`}
+                  data-outcome={moment?.type === "bat" ? moment.outcome : undefined}
+                  data-moment={moment?.type}
+                  animate={{
+                    y: reduce
+                      ? 0
+                      : moment?.type === "bat"
+                        ? moment.outcome === "six"
+                          ? -4
+                          : -2
+                        : 0,
+                  }}
+                  transition={SPRING}
+                >
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={`r-${activeInnings.runs}`}
+                      className={`${scoreStyles.digit} ${scoreStyles.runs}`}
+                      initial={{ y: reduce ? 0 : 8, opacity: 0 }}
+                      animate={{ y: 0, opacity: isWicketMoment ? 0.45 : 1 }}
+                      exit={{ y: reduce ? 0 : -8, opacity: 0 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                    >
+                      {activeInnings.runs}
+                    </motion.span>
+                  </AnimatePresence>
+                  <span className={scoreStyles.slash}>/</span>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={`w-${activeInnings.wickets}`}
+                      className={`${scoreStyles.digit} ${scoreStyles.wickets}`}
+                      initial={{ y: reduce ? 0 : 6, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: reduce ? 0 : -6, opacity: 0 }}
+                      transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+                    >
+                      {activeInnings.wickets}
+                    </motion.span>
+                  </AnimatePresence>
+                  <MomentAccent moment={moment} />
+                </motion.div>
+                <span className="text-base font-medium text-muted-foreground sm:text-lg">
+                  ({legalBallsToOvers(activeInnings.legalBalls)} / 20 ov)
+                </span>
+              </div>
+              <MatchMoments moment={moment} />
             </div>
           </div>
 
@@ -170,9 +247,10 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
               <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                 CRR
               </p>
-              <p className="font-mono text-base font-bold tabular-nums text-foreground">
-                {crr}
-              </p>
+              <AnimatedStat
+                value={crr}
+                className="font-mono text-base font-bold tabular-nums text-foreground"
+              />
             </div>
 
             {target != null && (
@@ -181,18 +259,20 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
                   <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     Target
                   </p>
-                  <p className="font-mono text-base font-bold tabular-nums text-foreground">
-                    {target}
-                  </p>
+                  <AnimatedStat
+                    value={String(target)}
+                    className="font-mono text-base font-bold tabular-nums text-foreground"
+                  />
                 </div>
 
                 <div className="rounded-lg border border-border bg-surface/40 px-3 py-2">
                   <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                     RRR
                   </p>
-                  <p className="font-mono text-base font-bold tabular-nums text-primary">
-                    {rrr}
-                  </p>
+                  <AnimatedStat
+                    value={rrr}
+                    className="font-mono text-base font-bold tabular-nums text-primary"
+                  />
                 </div>
               </>
             )}
@@ -218,26 +298,42 @@ export function MatchScoreboard({ match, connectionStatus, lastSeq }) {
       )}
 
       {/* Match Situation Strip */}
-      <div className="mt-4 rounded-lg border border-border/80 bg-surface/35 px-3 py-2 text-xs font-medium sm:text-sm">
-        {isCompleted && result ? (
-          <p className="text-success">{result}</p>
-        ) : target != null && runsNeeded != null ? (
-          <p className="text-primary">
-            {battingTeam?.name} need{" "}
-            <span className="font-mono font-bold tabular-nums">{runsNeeded}</span>{" "}
-            runs from{" "}
-            <span className="font-mono font-bold tabular-nums">{ballsRemaining}</span>{" "}
-            balls to win
-          </p>
-        ) : isLive ? (
-          <p className="text-primary">
-            1st Innings underway · {battingTeam?.name} setting the target
-          </p>
-        ) : (
-          <p className="text-muted-foreground">
-            Toss and playing XIs will update before the opening delivery.
-          </p>
-        )}
+      <div
+        className={`mt-4 rounded-lg border border-border/80 bg-surface/35 px-3 py-2 text-xs font-medium sm:text-sm ${scoreStyles.situation}`}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={situationKey}
+            initial={{ opacity: 0, y: reduce ? 0 : 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{
+              opacity: 0,
+              y: reduce ? 0 : -4,
+              transition: { duration: DURATION.fast, ease: EASE_OUT },
+            }}
+            transition={{ duration: DURATION.normal, ease: EASE_OUT }}
+          >
+            {isCompleted && result ? (
+              <p className="text-success">{result}</p>
+            ) : target != null && runsNeeded != null ? (
+              <p className="text-primary">
+                {battingTeam?.name} need{" "}
+                <span className="font-mono font-bold tabular-nums">{runsNeeded}</span>{" "}
+                runs from{" "}
+                <span className="font-mono font-bold tabular-nums">{ballsRemaining}</span>{" "}
+                balls to win
+              </p>
+            ) : isLive ? (
+              <p className="text-primary">
+                1st Innings underway · {battingTeam?.name} setting the target
+              </p>
+            ) : (
+              <p className="text-muted-foreground">
+                Toss and playing XIs will update before the opening delivery.
+              </p>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );
